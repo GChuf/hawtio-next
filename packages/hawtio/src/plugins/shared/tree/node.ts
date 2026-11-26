@@ -416,7 +416,14 @@ export class MBeanNode implements TreeViewDataItem {
       return this
     }
 
-    return this.children?.map(child => child.find(filter)).find(node => node !== null) ?? null
+    // stop at the first match instead of searching the remaining children too
+    for (const child of this.children ?? []) {
+      const found = child.find(filter)
+      if (found) {
+        return found
+      }
+    }
+    return null
   }
 
   /**

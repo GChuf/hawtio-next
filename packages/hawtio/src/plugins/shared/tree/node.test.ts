@@ -269,6 +269,29 @@ describe('MBeanNode', () => {
     expect(compNode.findAncestor((node: MBeanNode) => node.name === camelNode.name)).toBe(camelNode)
   })
 
+  test('find', async () => {
+    const tree: MBeanTree = await workspace.getTree()
+    const camelNode = tree.get('org.apache.camel') as MBeanNode
+    const ctxNode = camelNode.getIndex(0) as MBeanNode
+    const firstChild = ctxNode.getIndex(0) as MBeanNode
+    const secondChild = ctxNode.getIndex(1) as MBeanNode
+    expect(firstChild).not.toBeNull()
+    expect(secondChild).not.toBeNull()
+
+    expect(ctxNode.find(node => node === ctxNode)).toBe(ctxNode)
+    expect(camelNode.find(node => node === secondChild)).toBe(secondChild)
+    expect(ctxNode.find(() => false)).toBeNull()
+
+    // the search stops at the first match, without visiting the siblings of the matching node
+    const visited: MBeanNode[] = []
+    const found = ctxNode.find(node => {
+      visited.push(node)
+      return node === firstChild
+    })
+    expect(found).toBe(firstChild)
+    expect(visited).toEqual([ctxNode, firstChild])
+  })
+
   test('adopt', async () => {
     const tree: MBeanTree = await workspace.getTree()
     const camelNode = tree.get('org.apache.camel') as MBeanNode
