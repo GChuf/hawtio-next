@@ -2,13 +2,12 @@ import { humanizeSeconds } from '@hawtiosrc/util/dates'
 import { LoginForm, LoginFormProps } from '@patternfly/react-core'
 import { ExclamationCircleIcon } from '@patternfly/react-icons/dist/esm/icons/exclamation-circle-icon'
 import React, { useState } from 'react'
-import { useLocation, useNavigate } from 'react-router'
+import { useLocation } from 'react-router'
 import { log } from './globals'
 import { loginService } from './login-service'
-import { FormAuthenticationMethod } from '@hawtiosrc/core'
+import { FormAuthenticationMethod, hawtio } from '@hawtiosrc/core'
 
 export const HawtioLoginForm: React.FunctionComponent<{ method: FormAuthenticationMethod }> = ({ method }) => {
-  const navigate = useNavigate()
   const { search } = useLocation()
 
   let loginFailedInitialMessage = ''
@@ -62,9 +61,10 @@ export const HawtioLoginForm: React.FunctionComponent<{ method: FormAuthenticati
     loginService.login(username, password, rememberMe, method as FormAuthenticationMethod).then(result => {
       switch (result.type) {
         case 'success':
-          navigate({ pathname: '/', search })
-          // Reload page to force initialising Jolokia service
-          navigate(0)
+          // Reload page to force initialising Jolokia service. Reload the base path with trailing slash
+          // directly - navigating to '/' with react-router first would render <HawtioPage> (fetching the user)
+          // on this page and the reload of base path without trailing slash would be redirected by the server
+          window.location.replace(basePathWithSlash() + search)
           break
         case 'failure':
           setLoginFailed(true)
@@ -122,4 +122,9 @@ export const HawtioLoginForm: React.FunctionComponent<{ method: FormAuthenticati
       isLoginButtonDisabled={!isEnabled}
     />
   )
+}
+
+function basePathWithSlash(): string {
+  const basePath = hawtio.getBasePath() ?? ''
+  return basePath.endsWith('/') ? basePath : `${basePath}/`
 }
