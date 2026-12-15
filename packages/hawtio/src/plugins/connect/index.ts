@@ -3,12 +3,13 @@ import { helpRegistry } from '@hawtiosrc/help/registry'
 import { preferencesRegistry } from '@hawtiosrc/preferences/registry'
 import { pluginId, pluginPath, pluginTitle, statusPluginId } from './globals'
 import help from './help.md'
-import { isActive, isConnectionStatusActive, registerUserHooks } from './init'
+import { isActive, isConnectionStatusActive, loadPresetConnections, registerUserHooks } from './init'
 
 const order = 11
 
 export const connect: HawtioPlugin = () => {
   registerUserHooks()
+  loadPresetConnections()
 
   hawtio.addDeferredPlugin(pluginId, async () => {
     return import('./ui').then(m => {

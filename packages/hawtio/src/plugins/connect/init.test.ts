@@ -40,3 +40,31 @@ describe('isActive', () => {
     await expect(isActive()).resolves.toEqual(false)
   })
 })
+
+describe('loadPresetConnections', () => {
+  let loadPresetConnections: () => Promise<void>
+  let connectService: IConnectService
+
+  beforeEach(async () => {
+    fetchMock.resetMocks()
+    jest.resetModules()
+
+    loadPresetConnections = (await import('./init')).loadPresetConnections
+    connectService = (await import('@hawtiosrc/plugins/shared/connect-service')).connectService
+    connectService.loadPresetConnections = jest.fn(() => Promise.resolve())
+  })
+
+  test('/proxy/enabled returns false', async () => {
+    fetchMock.mockResponse('false')
+
+    await loadPresetConnections()
+    expect(connectService.loadPresetConnections).not.toHaveBeenCalled()
+  })
+
+  test('/proxy/enabled returns true', async () => {
+    fetchMock.mockResponse('true')
+
+    await loadPresetConnections()
+    expect(connectService.loadPresetConnections).toHaveBeenCalledTimes(1)
+  })
+})

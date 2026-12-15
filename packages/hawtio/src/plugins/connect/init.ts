@@ -25,6 +25,16 @@ export async function isConnectionStatusActive(): Promise<boolean> {
   return connectService.getCurrentConnectionId() !== null
 }
 
+/**
+ * Preset connections are remote Jolokia agents accessed through the proxy, so they're loaded only when the proxy
+ * is enabled.
+ */
+export async function loadPresetConnections(): Promise<void> {
+  if (await isProxyEnabled()) {
+    await connectService.loadPresetConnections()
+  }
+}
+
 let proxyEnabled: boolean | null = null
 
 async function isProxyEnabled(): Promise<boolean> {

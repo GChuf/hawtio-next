@@ -32,6 +32,10 @@ class MockConnectService implements IConnectService {
     return null
   }
 
+  async loadPresetConnections(): Promise<void> {
+    // no-op
+  }
+
   loadConnections(): Connections {
     return {}
   }

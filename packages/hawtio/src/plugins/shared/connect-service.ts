@@ -5,7 +5,6 @@ import { toString } from '@hawtiosrc/util/strings'
 import { joinPaths } from '@hawtiosrc/util/urls'
 import Jolokia, { IJolokiaSimple } from '@jolokia.js/simple'
 import { log } from './globals'
-import { isActive } from '@hawtiosrc/plugins/connect/init'
 import { preferencesService } from '@hawtiosrc/preferences/preferences-service'
 import { jolokiaService } from '@hawtiosrc/plugins'
 
@@ -76,6 +75,7 @@ export interface IConnectService {
   getCurrentConnectionName(): string | null
   getCurrentConnection(): Promise<Connection | null>
   getCurrentCredentials(): Promise<ConnectionCredentials | null>
+  loadPresetConnections(): Promise<void>
   loadConnections(): Connections
   saveConnections(connections: Connections): void
   getConnection(id: string): Connection | null
@@ -99,9 +99,6 @@ class ConnectService implements IConnectService {
 
   constructor() {
     this.currentConnectionId = this.initCurrentConnectionId()
-
-    // check "enabled" flag
-    isActive()
   }
 
   /**
@@ -141,11 +138,7 @@ class ConnectService implements IConnectService {
       return JSON.parse(connId)
     }
 
-    // Processing preset connections should come at last to prevent processing
-    // them multiple times, because it may open new tab(s)/session(s) with `?con=`
-    // to auto-connect to them later.
-    this.loadPresetConnections()
-
+    // 3. Preset connections are loaded by the Connect plugin - see loadPresetConnections()
     return null
   }
 
@@ -160,7 +153,13 @@ class ConnectService implements IConnectService {
   /**
    * See: https://github.com/hawtio/hawtio/issues/3731
    */
-  private async loadPresetConnections(): Promise<void> {
+  async loadPresetConnections(): Promise<void> {
+    // Processing preset connections should come at last to prevent processing
+    // them multiple times, because it may open new tab(s)/session(s) with `?con=`
+    // to auto-connect to them later.
+    if (this.currentConnectionId) {
+      return
+    }
     try {
       configManager.initItem('Checking preset connections', TaskState.started, 'config')
       const path = this.getPresetConnectionsPath()
