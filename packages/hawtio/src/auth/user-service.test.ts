@@ -31,6 +31,36 @@ describe('UserService', () => {
     await expect(userService.isLogin()).resolves.toBe(false)
   })
 
+  test('fetch user only once', async () => {
+    // response for fetching /user
+    fetchMock.mockResponse('"user1"')
+
+    const userService = new __testing__.UserService()
+    await userService.fetchUser()
+    await userService.fetchUser()
+    await expect(userService.getUsername()).resolves.toBe('user1')
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  test('fetch user again after login error', async () => {
+    fetchMock.mockResponse('"user1"')
+
+    const userService = new __testing__.UserService()
+    let attempt = 0
+    userService.addFetchUserHook('user-service-test', async () => {
+      attempt++
+      return attempt === 1
+        ? { isError: true, isIgnore: false, errorMessage: 'error', loginMethod: 'test' }
+        : { isError: false, isIgnore: true, loginMethod: 'test' }
+    })
+    await userService.fetchUser()
+    await expect(userService.isLoginError()).resolves.toBe(true)
+
+    await userService.fetchUser()
+    expect(attempt).toBe(2)
+    await expect(userService.getUsername()).resolves.toBe('user1')
+  })
+
   test('fetch user with a special hook', async () => {
     // response for fetching /user
     fetchMock.mockResponse('"user1"')

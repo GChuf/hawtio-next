@@ -52,6 +52,8 @@ class UserService implements IUserService {
   private resolveUser: ResolveUser = () => {
     // no-op
   }
+  /** Set when `user` promise is resolved. It can't change afterwards, so there's no need to fetch the user again */
+  private userResolved = false
   /** Result of fetching user with plugins. When it indicates an error `user` promise won't be resolved */
   private userAuthResult: UserAuthResult | null = null
 
@@ -66,7 +68,10 @@ class UserService implements IUserService {
 
   constructor() {
     this.user = new Promise<User>(resolve => {
-      this.resolveUser = resolve
+      this.resolveUser = user => {
+        this.userResolved = true
+        resolve(user)
+      }
     })
   }
 
@@ -83,6 +88,11 @@ class UserService implements IUserService {
    * Sync login status with the server by fetching login user.
    */
   async fetchUser(retry = true, proceed?: () => boolean): Promise<void> {
+    if (this.userResolved) {
+      // already fetched (for example during application bootstrap) - the result can't change
+      return
+    }
+
     // First, let fetch user hooks to resolve the user in a special way
     for (const [name, fetchUser] of Object.entries(this.fetchUserHooks)) {
       const result = await fetchUser(this.resolveUser, proceed)
